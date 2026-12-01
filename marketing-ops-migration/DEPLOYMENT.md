@@ -10,6 +10,27 @@ etapa com o Claude Code, mas os pontos de decisão abaixo são seus.
 > abaixo continuam valendo como referência de como esse ambiente foi montado
 > e para reproduzir em um projeto novo.
 
+## Como publicar uma nova versão (fluxo atual)
+
+O projeto na Vercel está conectado ao GitHub (`rafalimajob/atlas-marketing-ops`, Root Directory
+`marketing-ops-migration`, Production Branch `main`), **com "Auto-assign Custom Production
+Domains" desligado** (`autoAssignCustomDomains: false`). Na prática:
+
+1. **Push na `main`** → a Vercel faz o build de um deploy de produção (com as variáveis de
+   produção), mas **não** troca o domínio: `atlas-marketing-ops.vercel.app` continua na versão
+   anterior. O deploy novo fica acessível só pela URL própria dele (`vercel ls` lista).
+2. **Conferir** o deploy pela URL própria.
+3. **Aprovar** — publicar só com o ok explícito do responsável pelo sistema:
+   `vercel promote <url-do-deploy>` (instantâneo, sem rebuild).
+4. **Desfazer**, se preciso: `vercel rollback` volta o domínio para a versão anterior.
+
+Se a mudança incluir migração de banco, rodar `npx prisma migrate deploy` contra o banco de
+produção **antes** do `promote` (ver seção 5).
+
+Deploy manual pelo CLI (`vercel deploy --prod`) ainda funciona, mas, por causa do Root
+Directory, precisa ser rodado da **raiz do repositório** (`atlas-marketing-ops/`), não de dentro de
+`marketing-ops-migration/`.
+
 ## 1. Banco de dados gerenciado (Postgres)
 
 O `docker-compose.yml` do pacote é só para desenvolvimento local. Para

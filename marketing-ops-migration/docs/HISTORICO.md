@@ -34,6 +34,15 @@ papel; após desativar → `/api/auth/session` limpa o cookie, API responde 401 
 para `/login`. Detalhe: `docs/AUTENTICACAO_E_SEGURANCA.md` (seção "Aprovação por um
 administrador").
 
+### Deploy pelo GitHub, com aprovação antes de publicar
+
+Até aqui o deploy era só manual (`vercel --prod` pelo CLI); o projeto na Vercel nem estava
+conectado ao GitHub, então push na `main` não publicava nada. Conectado agora, com uma condição
+pedida explicitamente: **nada vai para o ar sem ok prévio**. Por isso o "Auto-assign Custom
+Production Domains" foi desligado — o push gera o build de produção, mas o domínio só passa para
+ele com `vercel promote`. Root Directory ajustado para `marketing-ops-migration` (o app não fica na
+raiz do repositório). Passo a passo: `DEPLOYMENT.md` ("Como publicar uma nova versão").
+
 ---
 
 ## 2026-08-17
