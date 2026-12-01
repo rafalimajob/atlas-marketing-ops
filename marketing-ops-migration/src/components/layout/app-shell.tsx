@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 
@@ -10,6 +11,13 @@ import { Header } from "@/components/layout/header";
  * O próprio Sidebar fecha o menu ao clicar em um link de navegação. */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const { status } = useSession();
+
+  // A sessão caiu enquanto a pessoa estava no app (ex.: conta desativada por um
+  // admin): navegação completa até o login, descartando todo o estado do cliente.
+  useEffect(() => {
+    if (status === "unauthenticated") window.location.replace("/login");
+  }, [status]);
 
   return (
     <div className="flex h-screen overflow-hidden">

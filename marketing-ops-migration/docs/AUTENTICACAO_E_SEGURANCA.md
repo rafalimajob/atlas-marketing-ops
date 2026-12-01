@@ -39,6 +39,20 @@ Depois de aprovado, um admin também pode **desativar** o acesso a qualquer mome
 usuário e todo o histórico vinculado a ele continuam no banco (ver "Por que não existe exclusão
 de verdade" abaixo).
 
+**Quem já está logado também é derrubado.** A sessão é JWT (fica no cookie, sem tabela de
+sessões), então por si só ela não "sabe" que a conta foi desativada. Para fechar isso, o callback
+`jwt` em `src/lib/auth.ts` relê `status` e `role` do usuário no banco a cada leitura da sessão:
+- Se a conta não estiver mais `ACTIVE` (ou tiver sido excluída), o callback lança erro — o
+  next-auth limpa o cookie e devolve sessão nula. Rotas de API passam a responder 401 e as páginas
+  de `(app)` redirecionam para `/login`. No log do servidor isso aparece como
+  `JWT_SESSION_ERROR` — é esperado nesse caso, não é bug.
+- No navegador, o `SessionProvider` revalida a sessão a cada 60s e ao voltar o foco para a aba;
+  quando ela cai, o `AppShell` faz uma navegação completa para `/login`. Na prática, o usuário
+  desativado sai do sistema em no máximo ~1 minuto, mesmo parado numa tela.
+- Efeito colateral intencional: trocar o papel de alguém também passa a valer na hora (antes só
+  valia no próximo login).
+- Custo: uma consulta por chave primária a cada leitura de sessão.
+
 ### 3. Primeiro login → configuração obrigatória de MFA
 
 `POST /api/auth/login/precheck` (chamado pela tela de login) verifica e-mail/senha e o `status`;

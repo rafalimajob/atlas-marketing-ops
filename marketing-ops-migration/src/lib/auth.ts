@@ -75,7 +75,23 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
         token.role = (user as NextAuthUser & { role: UserRole }).role;
+        return token;
       }
+
+      // Sessão JWT não consulta o banco por padrão: sem esta checagem, um usuário
+      // desativado (ou excluído) continuaria logado até o token expirar (30 dias).
+      // Revalida a cada leitura da sessão; se a conta não estiver mais ACTIVE,
+      // lança erro — o next-auth trata isso limpando o cookie e devolvendo sessão
+      // nula (aparece no log do servidor como JWT_SESSION_ERROR, esperado aqui).
+      // Aproveita a mesma consulta para refletir mudança de papel na hora.
+      const current = await prisma.user.findUnique({
+        where: { id: token.id },
+        select: { status: true, role: true },
+      });
+      if (!current || current.status !== "ACTIVE") {
+        throw new Error("Conta desativada ou removida — sessão encerrada.");
+      }
+      token.role = current.role;
       return token;
     },
     async session({ session, token }) {

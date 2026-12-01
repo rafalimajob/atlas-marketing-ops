@@ -12,6 +12,30 @@ seção relevante.
 
 ---
 
+## 2026-12-01
+
+### Desativar acesso derruba quem já está logado
+
+Antes, desativar um usuário só bloqueava o *próximo* login: como a sessão é JWT e nunca consultava
+o banco, quem já estava logado continuava usando o sistema normalmente até o token expirar (até
+30 dias). Agora o callback `jwt` revalida `status`/`role` no banco a cada leitura de sessão e
+encerra a sessão se a conta não estiver mais `ACTIVE`; o navegador revalida a cada 60s e manda
+para `/login` quando a sessão cai.
+
+Decisões:
+- **Revalidar a cada leitura, sem cache/intervalo no servidor** — o pedido era derrubar na hora;
+  o custo é uma consulta por PK, irrelevante no volume do sistema. Se um dia pesar, dá pra
+  revalidar só a cada N segundos guardando um timestamp no token.
+- **Papel também é atualizado na mesma consulta** — seria incoerente derrubar um desativado na
+  hora mas deixar um admin rebaixado com poderes de admin até o próximo login.
+
+Testado localmente com uma sessão válida: ativo → 200; após trocar papel → sessão já mostra o novo
+papel; após desativar → `/api/auth/session` limpa o cookie, API responde 401 e página redireciona
+para `/login`. Detalhe: `docs/AUTENTICACAO_E_SEGURANCA.md` (seção "Aprovação por um
+administrador").
+
+---
+
 ## 2026-08-17
 
 Sessão focada em autenticação/recuperação de acesso e em fechar lacunas conhecidas do
