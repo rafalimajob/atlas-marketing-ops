@@ -45,3 +45,9 @@ next-env.d.ts
 
 # local uploads (dev only)
 /public/uploads
+
+# agent skills instaladas localmente (npx skills add) — conteúdo de terceiros,
+# já disponível via plugin global; não versionar
+/.agents/
+/.claude/skills/
+/skills-lock.json
